@@ -1,0 +1,41 @@
+[package]
+name = "taus_library"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[features]
+# Verifying access tickets: the client and the exit daemon.
+ticket-verify = ["dep:ed25519-dalek", "dep:base64"]
+# Signing access tickets: the account service only.
+ticket-sign = ["ticket-verify", "ed25519-dalek/rand_core"]
+# Verifying the signed exit list: the client.
+exits-verify = ["dep:ed25519-dalek", "dep:base64", "dep:serde_json", "pq"]
+# Signing it: the account service only.
+exits-sign = ["exits-verify", "pq-sign"]
+# Verifying the signed release manifest: the installer and the updater.
+release-verify = ["dep:ed25519-dalek", "dep:base64", "dep:serde_json", "pq"]
+# Signing it: the offline release tool only.
+release-sign = ["release-verify", "pq-sign"]
+# ML-DSA-65 verification, the second signature on the release manifest and the exit list.
+pq = ["dep:ml-dsa", "dep:base64"]
+# Signing with it: the release tool and the account service.
+pq-sign = ["pq", "ml-dsa/zeroize", "dep:zeroize"]
+# The published TEST key pairs (see `pq::TEST_PUBLIC_KEYS`), for unit tests of dependent crates. Never in a shipped build.
+pq-test-keys = ["pq-sign", "dep:sha2"]
+# GUI <-> daemon messages, framing and the owner rule: the client and the service.
+ipc = ["dep:serde_json"]
+
+[dependencies]
+base64 = { version = "0.22", default-features = false, features = ["alloc"], optional = true }
+ed25519-dalek = { version = "2", default-features = false, features = ["alloc", "zeroize"], optional = true }
+# Exact pin: a young crate, and an update must be a reviewed decision. Release builds use --locked.
+ml-dsa = { version = "=0.1.2", default-features = false, features = ["alloc"], optional = true }
+sha2 = { version = "0.10", default-features = false, optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1.0.151", optional = true }
+zeroize = { version = "1", default-features = false, features = ["alloc"], optional = true }
+
+[dev-dependencies]
+serde_json = "1.0.151"
